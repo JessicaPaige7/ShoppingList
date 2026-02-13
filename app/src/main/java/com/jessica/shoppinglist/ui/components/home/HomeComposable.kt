@@ -15,8 +15,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,147 +62,161 @@ fun HomeComposable(shoppingViewModel: ShoppingViewModel = koinViewModel()) {
     val gradientHeightPx = with(density) {
         screenHeight.toPx() * 0.3f
     }
+    val snackbarHostState = remember { SnackbarHostState() }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        colorResource(R.color.blue_bell).copy(alpha = 0.2f),
-                        colorResource(R.color.white)
-                    ),
-                    startY = 0f,
-                    endY = gradientHeightPx
-                )
-            )
-    ) {
-        Column(
+    // Display error message in a snackbar (if any)
+    LaunchedEffect(Unit) {
+        shoppingViewModel.event.collect { event ->
+            when (event) {
+                is ShoppingViewModel.UiEvent.ShowSnackbar -> {
+                    snackbarHostState.showSnackbar(event.message)
+                }
+            }
+        }
+    }
+
+    Scaffold(snackbarHost = { SnackbarHost(hostState = snackbarHostState) }) { padding ->
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 64.dp),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.trolley),
-                    contentDescription = null,
-                    modifier = Modifier.size(56.dp)
-                )
-            }
-
-            Text(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 24.dp),
-                color = colorResource(R.color.black),
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineLarge,
-                textAlign = TextAlign.Center
-            )
-
-            Text(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                color = colorResource(R.color.silver),
-                text = stringResource(R.string.description_add_item),
-                style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.Center
-            )
-
-            OutlinedTextField(
-                value = itemName,
-                onValueChange = {
-                    itemName = it
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                label = {
-                    Text(
-                        text = stringResource(R.string.label_item_name),
-                        style = MaterialTheme.typography.bodySmall
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            colorResource(R.color.blue_bell).copy(alpha = 0.2f),
+                            colorResource(R.color.white)
+                        ),
+                        startY = 0f,
+                        endY = gradientHeightPx
                     )
-                },
-                shape = RoundedCornerShape(16.dp),
-            )
-
-            CategoryListComposable(
-                categoryList = categoryList,
-                selectedCategory = selectedCategory,
-                onCategoryClick = { categoryItem ->
-                    selectedCategory = categoryItem.category
-                }
-            )
-
-            Row(
+                )
+        ) {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp)
+                    .fillMaxSize()
+
             ) {
-                Button(
-                    onClick = {
-                        val category = selectedCategory ?: return@Button
-                        shoppingViewModel.addItem(
-                            name = itemName,
-                            category = category
-                        )
-                        itemName = ""
-                        selectedCategory = null
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 64.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.trolley),
+                        contentDescription = null,
+                        modifier = Modifier.size(56.dp)
+                    )
+                }
+
+                Text(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 24.dp),
+                    color = colorResource(R.color.black),
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineLarge,
+                    textAlign = TextAlign.Center
+                )
+
+                Text(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    color = colorResource(R.color.silver),
+                    text = stringResource(R.string.description_add_item),
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center
+                )
+
+                OutlinedTextField(
+                    value = itemName,
+                    onValueChange = {
+                        itemName = it
                     },
                     modifier = Modifier
-                        .padding(horizontal = 16.dp)
-                        .fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        // Colours when enabled
-                        containerColor = colorResource(R.color.icy_blue),
-                        contentColor = colorResource(R.color.blue_bell),
-                        // Colours when disabled
-                        disabledContainerColor = colorResource(R.color.white_smoke),
-                        disabledContentColor = colorResource(R.color.silver),
-                    ),
-                    enabled = itemName.isNotBlank() && selectedCategory != null,
-                ) {
-                    Text(
-                        style = MaterialTheme.typography.labelSmall,
-                        text = stringResource(R.string.label_add_item).uppercase(Locale.ENGLISH)
-                    )
-                }
-            }
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    label = {
+                        Text(
+                            text = stringResource(R.string.label_item_name),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                )
 
-            ShoppingListFilterComposable(
-                filterList = filterList,
-                categoryList = shoppingViewModel.categoryList,
-                onClear = { shoppingViewModel.clearFilters() },
-                onCategorySelected = { shoppingViewModel.filterByCategory(it) },
-                onToggleNameSort = { shoppingViewModel.filterByName() },
-                onToggleIsOutstanding = { shoppingViewModel.filterByIsOutstanding() }
-            )
-
-            ShoppingListComposable(
-                shoppingList = shoppingList,
-                onToggleCompleted = { id -> shoppingViewModel.toggleIsOutstanding(id) },
-                onDelete = { item ->
-                    shoppingViewModel.deleteItem(item)
-                },
-                onEdit = { editingItem = it }
-            )
-
-            editingItem?.let { item ->
-                EditShoppingItemDialog(
-                    item = item,
-                    categoryList = shoppingViewModel.categoryList,
-                    onDismiss = { editingItem = null },
-                    onConfirm = { updated ->
-                        shoppingViewModel.updateItem(updated)
-                        editingItem = null
+                CategoryListComposable(
+                    categoryList = categoryList,
+                    selectedCategory = selectedCategory,
+                    onCategoryClick = { categoryItem ->
+                        selectedCategory = categoryItem.category
                     }
                 )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp)
+                ) {
+                    Button(
+                        onClick = {
+                            val category = selectedCategory ?: return@Button
+                            shoppingViewModel.addItem(
+                                name = itemName,
+                                category = category
+                            )
+                            itemName = ""
+                            selectedCategory = null
+                        },
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            // Colours when enabled
+                            containerColor = colorResource(R.color.icy_blue),
+                            contentColor = colorResource(R.color.blue_bell),
+                            // Colours when disabled
+                            disabledContainerColor = colorResource(R.color.white_smoke),
+                            disabledContentColor = colorResource(R.color.silver),
+                        ),
+                        enabled = itemName.isNotBlank() && selectedCategory != null,
+                    ) {
+                        Text(
+                            style = MaterialTheme.typography.labelSmall,
+                            text = stringResource(R.string.label_add_item).uppercase(Locale.ENGLISH)
+                        )
+                    }
+                }
+
+                ShoppingListFilterComposable(
+                    filterList = filterList,
+                    categoryList = shoppingViewModel.categoryList,
+                    onClear = { shoppingViewModel.clearFilters() },
+                    onCategorySelected = { shoppingViewModel.filterByCategory(it) },
+                    onToggleNameSort = { shoppingViewModel.filterByName() },
+                    onToggleIsOutstanding = { shoppingViewModel.filterByIsOutstanding() }
+                )
+
+                ShoppingListComposable(
+                    shoppingList = shoppingList,
+                    onToggleCompleted = { id -> shoppingViewModel.toggleIsOutstanding(id) },
+                    onDelete = { item ->
+                        shoppingViewModel.deleteItem(item)
+                    },
+                    onEdit = { editingItem = it }
+                )
+
+                editingItem?.let { item ->
+                    EditShoppingItemDialog(
+                        item = item,
+                        categoryList = shoppingViewModel.categoryList,
+                        onDismiss = { editingItem = null },
+                        onConfirm = { updated ->
+                            shoppingViewModel.updateItem(updated)
+                            editingItem = null
+                        }
+                    )
+                }
             }
         }
     }

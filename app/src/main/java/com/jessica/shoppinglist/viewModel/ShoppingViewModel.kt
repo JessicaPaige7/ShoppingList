@@ -1,5 +1,6 @@
 package com.jessica.shoppinglist.viewModel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jessica.shoppinglist.data.enums.CategoryEnum
@@ -8,8 +9,10 @@ import com.jessica.shoppinglist.data.model.ShoppingItem
 import com.jessica.shoppinglist.data.model.ShoppingListFilterOptions
 import com.jessica.shoppinglist.data.`object`.CategoryObject
 import com.jessica.shoppinglist.repository.ShoppingRepo
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -21,6 +24,8 @@ class ShoppingViewModel(private val repository: ShoppingRepo) : ViewModel() {
     private var recentlyDeletedItem: ShoppingItem? = null
     private val filterList = MutableStateFlow(ShoppingListFilterOptions())
     val filter = filterList.asStateFlow()
+    private val uiEvent = MutableSharedFlow<UiEvent>()
+    val event = uiEvent.asSharedFlow()
 
     /**
      * Allow customer to filter their shopping list by selected category, name ascending and is outstanding - in that priority order
@@ -64,28 +69,36 @@ class ShoppingViewModel(private val repository: ShoppingRepo) : ViewModel() {
 
     fun addItem(name: String, category: CategoryEnum) {
         viewModelScope.launch {
-            repository.addShoppingItem(
-                ShoppingItem(name = name, category = category)
-            )
+            safeCall("Failed to add item.") {
+                repository.addShoppingItem(
+                    ShoppingItem(name = name, category = category)
+                )
+            }
         }
     }
 
     fun updateItem(item: ShoppingItem) {
         viewModelScope.launch {
-            repository.updateShoppingItem(item)
+            safeCall("Failed to update item.") {
+                repository.updateShoppingItem(item)
+            }
         }
     }
 
     fun deleteItem(item: ShoppingItem) {
         viewModelScope.launch {
             recentlyDeletedItem = item
-            repository.deleteShoppingItem(item.id)
+            safeCall("Failed to delete item.") {
+                repository.deleteShoppingItem(item.id)
+            }
         }
     }
 
     fun toggleIsOutstanding(id: String) {
         viewModelScope.launch {
-            repository.toggleIsOutstanding(id)
+            safeCall("Failed to update item.") {
+                repository.toggleIsOutstanding(id)
+            }
         }
     }
 
@@ -103,5 +116,22 @@ class ShoppingViewModel(private val repository: ShoppingRepo) : ViewModel() {
 
     fun clearFilters() {
         filterList.value = ShoppingListFilterOptions()
+    }
+
+    private suspend fun safeCall(
+        errorMessage: String = "Something went wrong",
+        block: suspend () -> Unit
+    ) {
+        try {
+            block()
+        } catch (e: Exception) {
+            Log.e("ShoppingViewModel", errorMessage, e)
+
+            uiEvent.emit(UiEvent.ShowSnackbar(errorMessage))
+        }
+    }
+
+    sealed class UiEvent {
+        data class ShowSnackbar(val message: String) : UiEvent()
     }
 }
