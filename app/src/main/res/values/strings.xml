@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Shopping List</string>
+    <string name="item_milk">Milk</string>
+    <string name="item_vegetable">Vegetables</string>
+    <string name="item_fruit">Fruits</string>
+    <string name="item_bread">Breads</string>
+    <string name="item_meat">Meats</string>
+    <string name="description_add_item">Add items to your shopping list by entering in an item name, selecting a category and then clicking the add item button below.</string>
+    <string name="description_empty_shopping_list">Your shopping list is empty</string>
+    <string name="description_get_started">Add an item above to get started</string>
+    <string name="label_add_item">Add Item</string>
+    <string name="label_item_name">Item Name</string>
+    <string name="label_category">Category</string>
+    <string name="label_outstanding_items">Outstanding Items</string>
+    <string name="label_clear">Clear</string>
+    <string name="label_save">Save</string>
+    <string name="label_cancel">Cancel</string>
+    <string name="label_edit_item">Edit Item</string>
+</resources>
